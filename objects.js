@@ -1,0 +1,63 @@
+// The things you check off. obj(id) gives one live object; every copy of it on the page moves together.
+import A from "./pics.js"; import { H, S, el, on, add, still, isDone, CATS, say } from "./core.js";
+export const pic = (k, c = "", alt = "") => `<img class="${c}" src="${A[k]}" alt="${alt}" draggable="false">`;
+
+/* Real switch controls sit over each object. An iPhone gives a light tick when a finger lands on a switch; everywhere else it's a plain, reachable checkbox. */
+export function hit(label, fn, pressed) { const i = el("input", "hit"); i.type = "checkbox"; i.setAttribute("switch", ""); i.setAttribute("aria-label", label); i.checked = !!pressed; i.addEventListener("change", e => { e.stopPropagation(); fn(i); }); return i; }
+export function hitFor(id) { const h = H[id], i = hit("", () => { add(id); sync(); }), sync = () => { i.setAttribute("aria-label", `${h.n}, ${say(id)}`); setTimeout(() => i.checked = isDone(id)); }; sync(); on(x => x === id && sync()); return i; }
+
+/* ---------- water ---------- */
+// Same camera as the 3D glass: 146.3 px a unit, looking down 30 degrees
+const U = 146.3, Y = h => 150 - .866 * (h - .72) * U, RX = h => (.43 + .14 * Math.min(1, Math.max(0, (h - .03) / 1.36)) - .05) * U;
+class Water {
+  constructor(c) { this.c = c; this.x = c.getContext("2d"); this.l = 0; this.t = 0; this.vl = 0; this.s = 0; this.vs = 0; this.pour = 0; this.b = []; this.d = []; this.run = 0; }
+  set(p, how) { this.t = p; if (how === "add" && !still()) { this.pour = 34; this.vs += .05; } else if (still() || !how) { this.l = p; this.vl = 0; } this.go(); }
+  go() { if (!this.run) { this.run = 1; requestAnimationFrame(() => this.step()); } }
+  step() {
+    const f = this, landed = f.pour < 24; f.vl += (landed ? (f.t - f.l) * .035 : 0) - f.vl * .16; f.l += f.vl; f.vs += -f.s * .045 - f.vs * .045; f.s += f.vs; f.ph = (f.ph || 0) + .16;
+    if (f.pour > 0) { f.pour--; if (f.pour < 24 && f.pour > 3) { f.vs += (Math.random() - .45) * .022; if (Math.random() < .7) f.b.push({ x: (Math.random() - .5) * 50, h: Math.random() * .3, r: 2 + Math.random() * 4 }); if (Math.random() < .5) f.d.push({ x: 150, y: Y(f.h()), vx: (Math.random() - .5) * 5, vy: -3 - Math.random() * 4, r: 2 + Math.random() * 3 }); } }
+    f.b.forEach(b => b.h += .022); f.b = f.b.filter(b => b.h < f.h() - .05); f.d.forEach(d => { d.x += d.vx; d.y += d.vy; d.vy += .5; }); f.d = f.d.filter(d => d.y < Y(f.h()) + 12);
+    f.draw(); f.run = 0; if (f.pour > 0 || Math.abs(f.t - f.l) > .002 || Math.abs(f.s) + Math.abs(f.vs) > .003 || f.b.length || f.d.length) { if (f.c.isConnected || f.ph < 2) f.go(); } }
+  h() { return .09 + 1.14 * this.l; }
+  draw() {
+    const f = this, x = f.x, h = f.h(), y = Y(h), r = RX(h), yb = Y(.09), rb = RX(.09), tilt = Math.max(-.2, Math.min(.2, f.s)) * r; x.clearRect(0, 0, 300, 300); if (f.l < .004 && !f.pour) return;
+    if (f.l >= .004) {
+      const g = x.createLinearGradient(150 - r, 0, 150 + r, 0); g.addColorStop(0, "#2F8FDC"); g.addColorStop(.22, "#6CC4F7"); g.addColorStop(.6, "#3FA4EA"); g.addColorStop(1, "#1E74BF"); x.fillStyle = g;
+      x.beginPath(); x.moveTo(150 - r, y + tilt); x.lineTo(150 - rb, yb); x.ellipse(150, yb, rb, rb * .5, 0, Math.PI, 0, true); x.lineTo(150 + r, y - tilt); x.ellipse(150, y, r, r * .5, 0, 0, Math.PI); x.fill();
+      x.fillStyle = "rgba(255,255,255,.5)"; f.b.forEach(b => { x.beginPath(); x.arc(150 + b.x, Y(b.h) + 18, b.r, 0, 7); x.fill(); });
+      const w = Math.sin(f.ph) * Math.min(.05, Math.abs(f.vs) * 2 + (f.pour ? .03 : 0)); x.save(); x.translate(150, y); x.rotate(Math.atan2(-tilt, r)); const s = x.createLinearGradient(0, -r * .5, 0, r * .5); s.addColorStop(0, "#8FD8FF"); s.addColorStop(1, "#C6EEFF"); x.fillStyle = s; x.beginPath(); x.ellipse(0, 0, r, r * (.5 + w), 0, 0, 7); x.fill(); x.strokeStyle = "rgba(255,255,255,.75)"; x.lineWidth = 3; x.stroke();
+      if (f.pour) { x.strokeStyle = "rgba(255,255,255,.7)"; x.lineWidth = 2.5; [0, 1].forEach(k => { const q = (f.pour * 2.2 + k * 26) % 52; x.beginPath(); x.ellipse(0, 0, 8 + q, (8 + q) * .5, 0, 0, 7); x.stroke(); }); } x.restore(); }
+    if (f.pour > 3) { const top = f.pour > 28 ? 0 : 0, end = f.pour > 24 ? (34 - f.pour) / 10 * y : y, st = f.pour < 10 ? (10 - f.pour) / 7 * y * .9 : top, g = x.createLinearGradient(138, 0, 162, 0); g.addColorStop(0, "#5DB9F3"); g.addColorStop(.4, "#D3F1FF"); g.addColorStop(1, "#3F9FE4"); x.fillStyle = g; const m = Math.sin(f.ph * 2) * 2; x.beginPath(); x.moveTo(141 + m, st); x.quadraticCurveTo(145 - m, (st + end) / 2, 143, end); x.lineTo(157, end); x.quadraticCurveTo(155 + m, (st + end) / 2, 160 + m, st); x.fill(); }
+    x.fillStyle = "#BDE8FF"; f.d.forEach(d => { x.beginPath(); x.arc(d.x, d.y, d.r, 0, 7); x.fill(); }); } }
+
+/* ---------- each kind builds its parts, then set(v, how) moves them ---------- */
+const pc = (x, y) => `${(x / 3).toFixed(2)}% ${(y / 3).toFixed(2)}%`;
+const RIM = (() => { const a = []; for (let i = 0; i <= 24; i++) { const x = -1 + i / 12; a.push(pc(150 + x * 97, 160 + 45 * Math.sqrt(1 - x * x))); } return `polygon(${a.join()},${pc(300, 160)},${pc(300, 300)},${pc(0, 300)},${pc(0, 160)})`; })();
+export const phase = k => { const a = [], R = 109; for (let i = 0; i <= 30; i++) { const y = -R + i / 30 * 2 * R; a.push([150 + Math.sqrt(Math.max(0, R * R - y * y)), 150 + y]); } for (let i = 30; i >= 0; i--) { const y = -R + i / 30 * 2 * R; a.push([150 + (1 - 2 * k) * Math.sqrt(Math.max(0, R * R - y * y)), 150 + y]); } return `polygon(${a.map(p => pc(...p)).join()})`; };
+const COIN = [[-26, 62, -8], [24, 66, 10], [-2, 44, 4], [-32, 30, 14], [26, 26, -12]];
+const K = {
+  pour(o) { o.innerHTML = `<canvas width="300" height="300"></canvas>${pic("glass", "fr")}<i class="lv"></i>`; const w = new Water(o.firstChild); return (v, how, g) => { w.set(v / g, how); }; },
+  coin(o, h) { o.innerHTML = COIN.map((c, i) => `<img class="it dr" src="${A[i % 2 ? "coin0" : "coin1"]}" alt="" style="--x:${c[0] / 3}%;--y:${c[1] / 3 - 1}%;--r:${c[2]}deg;--s:.62;z-index:${5 - (c[1] / 20 | 0)}">`).join("") + pic("jar", "fr"); return v => [...o.querySelectorAll(".it")].forEach((e, i) => e.classList.toggle("in", i < v)); },
+  book(o, h) { o.innerHTML = [0, 1, 2, 3].map(i => `<img class="it dr" src="${A["bk" + i]}" alt="" style="--x:${[0, 1.4, -1.6, .8][i]}%;--y:${23 - i * 10.4}%;--r:0deg;--s:.96;z-index:${i}">`).join(""); return v => [...o.querySelectorAll(".it")].forEach((e, i) => e.classList.toggle("in", i < v)); },
+  bask(o) { o.innerHTML = pic("bask") + ["fold", "tee", "sock"].map((k, i) => `<img class="it dr" src="${A[k]}" alt="" style="--x:${[0, 11, -13][i]}%;--y:${[6, -7, -8][i]}%;--r:${[0, 12, -14][i]}deg;--s:${[.62, .6, .62][i]}">`).join("") + `<img src="${A.bask}" alt="" class="fr" style="clip-path:${RIM}">`; return v => [...o.querySelectorAll(".it")].forEach((e, i) => e.classList.toggle("in", i < v)); },
+  step(o) { o.innerHTML = `<svg viewBox="0 0 300 300"><path d="M34 236Q150 96 262 176" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="16" stroke-linecap="round"/><path class="a" d="M34 236Q150 96 262 176" fill="none" stroke="#FFC53D" stroke-width="16" stroke-linecap="round" pathLength="100" stroke-dasharray="0 200"/></svg>${pic("flag0", "fl")}<span class="shx">${pic("shoe")}</span>`; const a = o.querySelector(".a"), s = o.querySelector(".shx");
+    return (v, how, g) => { const t = v / g, q = [34, 236, 150, 96, 262, 176], m = (a, b, c) => (1 - t) ** 2 * a + 2 * (1 - t) * t * b + t * t * c, x = m(34, 150, 262), y = m(236, 96, 176); a.setAttribute("stroke-dasharray", `${t * 100} 200`); s.style.left = (x * .72 + 44) / 3 + "%"; s.style.top = (y - 34) / 3 + "%"; o.classList.toggle("top", t === 1); if (how === "add" || how === "done" || how === "all") again(s, "hop"); }; },
+  mail(o) { o.innerHTML = pic("mbox", "mb") + pic("env", "en") + `<b class="he"><svg viewBox="0 0 24 24"><path d="M12 21S3 14.5 3 8.6A4.6 4.6 0 0 1 12 7a4.6 4.6 0 0 1 9 1.6C21 14.5 12 21 12 21Z"/></svg></b>`; return v => o.classList.toggle("sent", v > 0); },
+  stamp(o) { o.innerHTML = `<div class="pp"><u></u><u></u><u></u><svg class="pw" viewBox="0 0 100 100"><path d="${PAW}"/></svg></div>${pic("stamp", "st")}`; return (v, how) => { o.classList.toggle("ok", v > 0); if (v && how && how !== "reset") again(o.querySelector(".st"), "hitit"); }; },
+  glow(o) { o.innerHTML = `<i class="ha"></i>${pic("lant0")}${pic("lant1", "on")}<i class="br"></i>`; const l = o.querySelector(".on"), a = o.querySelector(".ha"); return (v, how, g) => { l.style.opacity = v / g; a.style.opacity = v / g; a.style.transform = `scale(${.55 + .5 * v / g})`; }; },
+  moon(o) { o.innerHTML = pic("moond") + pic("moon", "mo"); const m = o.querySelector(".mo"); return (v, how, g) => { m.style.clipPath = phase(Math.max(.001, v / g)); m.style.opacity = v ? 1 : 0; o.classList.toggle("top", v === g); }; } };
+export const kinds = K;
+export const PAW = "M50 47c-13 0-27 15-27 28 0 9 7 13 14 11 5-1 8-2 13-2s8 1 13 2c7 2 14-2 14-11 0-13-14-28-27-28ZM22 34c-6 1-9 8-7 15s8 10 13 8 7-8 5-14-6-10-11-9ZM39 14c-6 1-9 9-7 16s7 11 12 9 8-9 6-16-6-10-11-9ZM61 14c6 1 9 9 7 16s-7 11-12 9-8-9-6-16 6-10 11-9ZM78 34c6 1 9 8 7 15s-8 10-13 8-7-8-5-14 6-10 11-9Z";
+export const again = (e, c) => { if (!e) return; e.classList.remove(c); if (still()) return; void e.offsetWidth; e.classList.add(c); };
+export function obj(id) { const h = H[id], o = el("div", "ob k-" + h.k), set = K[h.k](o, h); set(S.v[id], null, h.g); on((x, how) => { if (x !== id) return; set(S.v[id], how === "done" || how === "all" ? "add" : how, h.g); if (how === "full") again(o, "nod"); else if (how !== "undo" && how !== "reset") again(o, "bump"); }); o.setAttribute("aria-hidden", "true"); return o; }
+
+/* hold the lantern to breathe with it; a plain tap works too */
+export function holdable(box, id) { let t0 = 0, raf, done = 0; const br = box.querySelector(".br"), stop = () => { cancelAnimationFrame(raf); if (br) br.style.cssText = ""; t0 = 0; }; box.addEventListener("pointerdown", () => { done = 0; t0 = performance.now(); const step = () => { const p = (performance.now() - t0) / 3000; if (p > .08 && br) br.style.cssText = `opacity:.9;transform:scale(${.5 + .62 * Math.min(1, p)})`; if (p >= 1) { done = 1; stop(); add(id); } else raf = requestAnimationFrame(step); }; raf = requestAnimationFrame(step); }); for (const e of ["pointerup", "pointercancel", "pointerleave"]) box.addEventListener(e, stop); box.addEventListener("click", e => { if (done) { e.preventDefault(); e.stopPropagation(); done = 0; } }, true); }
+
+/* ---------- small helpers ---------- */
+export const minus = id => { const b = el("button", "mi", "<svg viewBox='0 0 24 24'><path d='M6 12h12'/></svg>"); b.setAttribute("aria-label", "Take one back: " + H[id].n); b.dataset.un = id; const s = () => b.classList.toggle("off", !S.v[id]); s(); on(x => x === id && s()); return b; };
+export const count = (id, f = say) => { const b = el("span", "ct"); const s = () => b.textContent = f(id); s(); on(x => x === id && s()); return b; };
+export const pips = id => { const b = el("span", "pi"), g = H[id].g; b.innerHTML = "<i></i>".repeat(g); const s = () => [...b.children].forEach((e, i) => e.classList.toggle("on", i < S.v[id])); s(); on(x => x === id && s()); return b; };
+export function flower(id) { const c = CATS[H[id].cat].f, f = el("span", "flw", [0, 1, 2].map(s => pic(`f${c}${s}`, "s" + s)).join("")); const s = how => { const p = S.v[id] / H[id].g; f.dataset.s = p >= 1 ? 2 : p > 0 ? 1 : 0; }; s(); on((x, how) => { if (x !== id) return; s(); if (how !== "undo") again(f, "grow"); }); return f; }
+export function petals(box, n = 26, cs = Object.values(CATS).map(c => c.c)) { if (still()) return; const w = el("div", "pets"); const cc = ["#FF9ABF", "#FFD35C", "#9ED2FF", "#C7B4FF", "#FFB38A", "#fff"]; for (let i = 0; i < n; i++) w.append(Object.assign(el("i"), { style: `left:${Math.random() * 100}%;background:${cc[i % 6]};animation-delay:${Math.random() * .9}s;animation-duration:${2.2 + Math.random() * 1.8}s;--d:${(Math.random() - .5) * 120}px;--q:${Math.random() * 540 | 0}deg` })); box.append(w); setTimeout(() => w.remove(), 5200); }
+export function pop(at, box, c) { if (still()) return; const a = box.getBoundingClientRect(), q = at.getBoundingClientRect(), z = a.width / box.offsetWidth || 1; for (let k = 0; k < 14; k++) { const e = el("i", "bit"), t = k / 14 * 6.3 + Math.random() * .4, d = 46 + Math.random() * 60; e.style.cssText = `left:${(q.left - a.left + q.width / 2) / z}px;top:${(q.top - a.top + q.height / 2) / z}px;background:${["#FFB400", "#E6007E", c, "#fff"][k % 4]};--x:${Math.cos(t) * d}px;--y:${Math.sin(t) * d - 26}px`; box.append(e); setTimeout(() => e.remove(), 800); } }

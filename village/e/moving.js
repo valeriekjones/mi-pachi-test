@@ -1,0 +1,2 @@
+export const PIC={"fire-0": "pic/122cee96689a.webp", "fire-1": "pic/4575ab6ee6a6.webp", "fire-2": "pic/791a24b6111c.webp", "t40L": "pic/cb4f57b8aa26.webp", "t103L": "pic/23abaeeb941f.webp", "t104L": "pic/f8ca539f8995.webp", "t105L": "pic/55dec479c0c8.webp"};
+export const META={"fire-0": [-108.5, -5.5, 219, 128], "fire-1": [-108.5, -40.5, 219, 163], "fire-2": [-108.5, -76.5, 235, 199], "t40L": [-320, -583.4, 639, 506], "t103L": [-699, -238.3, 1398, 921], "t104L": [-626, -788.3, 1252, 657], "t105L": [-613, -711.3, 1228, 521]};

@@ -1,0 +1,1 @@
+export default "pic/7f089a7876a9.webp";
