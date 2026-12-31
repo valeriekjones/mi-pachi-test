@@ -32,3 +32,4 @@ body main{display:block!important;padding:0!important;margin:0!important;max-wid
 
 #acct1 .acr1{display:grid;gap:6px}#acct1 .acr1 h3{font:600 20px "Source Serif 4",Georgia,serif;margin:12px 0 0}#acct1 .acr1 p{font-size:17px;text-wrap:pretty}#acct1 .acr1 .ach{margin-top:14px}
 #acct1 .ivm textarea{border-radius:20px 20px 20px 6px;background:#E3F1EC;border-color:#0E7468;font-size:19px;line-height:1.35;padding:14px 16px}
+/* for whoever looks after the app */#acct1 .kp1{display:grid;gap:4px;padding:14px 16px;border-radius:16px;background:#E3F1EC;overflow-wrap:anywhere}#acct1 .kp1 b{font-weight:600}#acct1 .kp1 p{font-size:17px;margin:0}#acct1 .kp1 small{font-size:15px;color:#3E5A61}#acct1 .kp1 .acl{justify-self:start;padding:0}#acct1 .kp1 summary{min-height:44px;display:flex;align-items:center;font-weight:600;cursor:pointer}#acct1 .kp1 details p{padding:3px 0}
